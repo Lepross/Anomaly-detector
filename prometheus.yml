@@ -1,0 +1,13 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: node
+    static_configs:
+      - targets: ["host.docker.internal:9100"]
+
+  # наш детектор, запущенный на хосте (python -m detector.main)
+  - job_name: anomaly-detector
+    static_configs:
+      - targets: ["host.docker.internal:8000"]

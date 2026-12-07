@@ -1,0 +1,49 @@
+prometheus_url: http://localhost:9090
+exporter_port: 8000
+interval_seconds: 15     # как часто пересчитываем
+step: 15s                # шаг query_range (= scrape_interval)
+window_minutes: 90       # сколько истории берём для baseline
+for_points: 3            # сколько проверок подряд аномалия, прежде чем считать её активной
+events_file: /var/lib/detector/events.jsonl
+
+# Параметры детектора (общие для всех, можно переопределить в params метрики):
+#   threshold   - ширина коридора в "сигмах"
+#   min_history - минимум точек истории, пока детектор молчит
+#   smooth      - медиана скольких последних точек (гасит одиночные всплески)
+#   direction   - both | high | low
+#   abs_floor   - минимальный масштаб (защита от нулевого MAD на плоских метриках)
+metrics:
+  - name: cpu_busy
+    query: '1 - avg(rate(node_cpu_seconds_total{mode="idle"}[1m]))'
+    detector: mad
+    params: {threshold: 5, direction: high, abs_floor: 0.02}
+
+  - name: mem_used_ratio
+    query: '1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes'
+    detector: mad
+    params: {threshold: 5, direction: high, abs_floor: 0.01}
+
+  - name: load1
+    query: 'node_load1'
+    detector: ewma
+    params: {threshold: 5, direction: high, abs_floor: 0.3}
+
+  - name: disk_io_busy
+    query: 'sum(rate(node_disk_io_time_seconds_total[1m]))'
+    detector: mad
+    params: {threshold: 5, direction: high, abs_floor: 0.05}
+
+  - name: net_rx_bytes
+    query: 'sum(rate(node_network_receive_bytes_total{device!~"lo|docker.*|veth.*|br-.*"}[1m]))'
+    detector: mad
+    params: {threshold: 6, direction: both, abs_floor: 20000}
+
+  - name: context_switches
+    query: 'rate(node_context_switches_total[1m])'
+    detector: ewma
+    params: {threshold: 5, direction: high, abs_floor: 2000}
+
+  - name: temp_max_celsius
+    query: 'max(node_hwmon_temp_celsius)'
+    detector: mad
+    params: {threshold: 5, direction: high, abs_floor: 2}

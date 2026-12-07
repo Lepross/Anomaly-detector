@@ -1,0 +1,9 @@
+# Снято с боевого venv (pip freeze). Обновлять только через MR.
+certifi==2026.11.20
+charset-normalizer==3.5.3
+idna==3.20
+numpy==2.5.5
+prometheus-client==0.26.0
+pyyaml==6.0.4
+requests==2.34.2
+urllib3==2.8.0

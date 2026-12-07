@@ -1,0 +1,32 @@
+stages: [test, deploy]
+
+variables:
+  GIT_CLEAN_FLAGS: -ffdx -e .venv/
+
+lint-and-test:
+  stage: test
+  tags: [pi]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "main"
+  script:
+    - python3 --version
+    - if grep -vE '^\s*(#|$)|==' requirements.txt requirements-dev.txt; then echo "Есть непривязанные версии"; exit 1; fi
+    - python3 -m venv .venv
+    - .venv/bin/pip install -q -r requirements.txt -r requirements-dev.txt
+    - .venv/bin/pip check
+    - .venv/bin/pip freeze
+    - .venv/bin/ruff check .
+    - .venv/bin/pytest -q
+
+deploy-pi:
+  stage: deploy
+  tags: [pi]
+  resource_group: production        # два деплоя одновременно не пойдут
+  environment:
+    name: production
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+      when: manual                  # первые разы запускаем кнопкой; потом строку when можно убрать
+  script:
+    - bash deploy/deploy.sh
